@@ -8,7 +8,6 @@ use SilverStripe\CMS\Controllers\ContentController;
 use SilverStripe\Core\Extension;
 use SilverStripe\Control\Controller;
 use SilverStripe\Control\Director;
-//use SilverStripe\ErrorPage\ErrorPage;
 use SilverStripe\Forms\DatetimeField;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\ToggleCompositeField;
@@ -99,7 +98,6 @@ class EmbargoExpiryExtension extends Extension
             return false;
         }
         $embargo = $this->owner->dbObject("Embargo");
-        //Debug::dump(($this->owner->Embargo)? true: false);
         if ( $this->owner->Embargo && $embargo->InFuture() ) {
             return true;
         }
@@ -125,7 +123,6 @@ class EmbargoExpiryExtension extends Extension
     {
         if ( !$this->owner->isPublished() ) return false;
         $embargo = $this->owner->dbObject("Embargo");
-        //Debug::dump(($this->owner->Embargo)? true: false);
         if ( $this->owner->Embargo ) {
             return true;
         }
@@ -221,8 +218,6 @@ class EmbargoExpiryExtension extends Extension
         // if CMS user with sufficient rights:
         # checkMember() honours the $member being asked about; with no $member it uses the current user
         if ( Permission::checkMember($member, "VIEW_DRAFT_CONTENT") ) {
-            //if(Permission::checkMember($member, 'VIEW_EMBARGOEXPIRY')) {
-//            return true;
             return null;
         }
 
@@ -230,7 +225,6 @@ class EmbargoExpiryExtension extends Extension
         # Compared by class, not by the unqualified string "ContentController": that string never matched
         # the namespaced class, so this branch never ran on Silverstripe 4 and later.
         $ctr = self::currentController();
-//        if ( is_subclass_of($ctr, "ContentController") ) {
         if ( $ctr instanceof ContentController ) {
             if ( $this->owner->getScheduledStatus() || $this->owner->getExpiredStatus() ) {
 
@@ -239,32 +233,14 @@ class EmbargoExpiryExtension extends Extension
                 # work: HTTPResponse::redirect() rejects 404 as a redirect code (warning, falls back to 302),
                 # and the false returned below then made ContentController replace the response with
                 # Security::permissionFailure(), i.e. the login screen this was meant to avoid.
-//                // if $this->owner is the actual page being visited (Director::get_current_page());
-//                $curpage = Director::get_current_page();
-//                if ( $curpage->ID == $this->owner->ID ) {
-//                    // we have to prevent visitors from actually visiting this page by redirecting to a 404
-//                    // This is a bit of a hack (redirect), but else visitors will be presented with a
-//                    // 'login' screen in order to acquire sufficient privileges to view the page)
-//                    $errorPage = ErrorPage::get()->filter('ErrorCode', 404)->first();
-//                    if ( $errorPage ) {
-//                        $ctr->redirect($errorPage->Link(), 404);
-//                    } else {
-//                        // fallback (hack): redirect to anywhere, with a 404
-//                        $ctr->redirect(rtrim($this->owner->Link(), '/') . "-404", 404);
-//                        //$ctr->redirect(Page::get()->first()->Link(), 404);
-//                    }
-//                }
 
                 # Deny: hides the page from menus and other canView()-filtered lists on the front end
                 return false;
-//            } else {
-//                return true;
             }
         }
 
         // else, allow
         # ...by abstaining, so the page's own CanViewType/ViewerGroups settings decide
-//        return true;
         return null;
     }
 
@@ -315,13 +291,11 @@ class EmbargoExpiryExtension extends Extension
     public function augmentSQL(SQLSelect $query, ?DataQuery $dataQuery = null)
     {
         # Extension has no augmentSQL(); the DataExtension/SiteTreeExtension parent was an empty stub
-//        parent::augmentSQL($query, $dataQuery);
         # Never filter a lazy load, see augmentLoadLazyFields() below
         if ( $dataQuery && $dataQuery->getQueryParam('SoftScheduler.LazyLoad') ) {
             return;
         }
         $stage = Versioned::get_stage();
-//        if ( Controller::curr() instanceof LeftAndMain ) {
         if ( self::currentController() instanceof LeftAndMain ) {
             return;
         }
@@ -337,7 +311,6 @@ class EmbargoExpiryExtension extends Extension
             # Europe/Amsterdam site shifted every embargo and expiry by one or two hours. It also ignored
             # DBDatetime::set_mock_now(). date() rather than DBDatetime::Format(), which is locale-aware.
             $now = date('Y-m-d H:i:s', DBDatetime::now()->getTimestamp());
-//            $query->addWhere('("Embargo" IS NULL OR "Embargo" < NOW()) AND ("Expiry" IS NULL OR "Expiry" > NOW())');
             $query->addWhere([
                 '("Embargo" IS NULL OR "Embargo" < ?) AND ("Expiry" IS NULL OR "Expiry" > ?)' => [$now, $now],
             ]);
